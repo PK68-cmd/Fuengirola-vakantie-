@@ -5,64 +5,374 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mijn vakantie Fuengirola</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
 <style>
+* { box-sizing:border-box; }
 body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f2f6fa;
-  color: #233447;
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f1f5f8;
+  color:#243747;
 }
 header {
-  background: #087e9b;
-  color: white;
-  padding: 24px 16px;
-  text-align: center;
+  background:#087e9b;
+  color:white;
+  text-align:center;
+  padding:22px 12px;
 }
-main { padding: 16px; }
+header h1 { margin:0 0 7px; }
+nav {
+  display:flex;
+  background:white;
+  position:sticky;
+  top:0;
+  z-index:1000;
+  box-shadow:0 2px 6px #0002;
+}
+nav button {
+  flex:1;
+  border:0;
+  padding:16px 5px;
+  background:white;
+  color:#087e9b;
+  font-size:15px;
+  font-weight:bold;
+}
+nav button.active {
+  background:#087e9b;
+  color:white;
+}
+main { padding:13px; max-width:850px; margin:auto; }
+.panel { display:none; }
+.panel.active { display:block; }
 .card {
-  background: white;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 14px;
-  box-shadow: 0 2px 8px #0001;
+  background:white;
+  padding:16px;
+  border-radius:12px;
+  margin-bottom:13px;
+  box-shadow:0 2px 7px #0001;
 }
-button {
-  background: #087e9b;
-  color: white;
-  border: 0;
-  border-radius: 8px;
-  padding: 12px;
-  margin: 4px;
-  font-size: 15px;
+h2 { color:#087e9b; margin-top:5px; }
+h3 { margin-bottom:7px; }
+#map {
+  height:420px;
+  width:100%;
+  border-radius:12px;
+  z-index:1;
 }
-a { color: #087e9b; }
+.day {
+  background:white;
+  padding:14px;
+  border-radius:11px;
+  margin-bottom:11px;
+  box-shadow:0 2px 6px #0001;
+}
+.day button {
+  background:#087e9b;
+  color:white;
+  border:0;
+  padding:9px 13px;
+  border-radius:7px;
+  margin-top:8px;
+}
+.details { display:none; padding-top:9px; }
+.details.open { display:block; }
+.small { color:#657784; font-size:13px; }
+a { color:#087e9b; }
+footer {
+  text-align:center;
+  padding:20px;
+  color:#657784;
+  font-size:12px;
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>☀️ Fuengirola</h1>
-<p>Mijn persoonlijke vakantieprogramma</p>
+<h1>☀️ Fuengirola 2026</h1>
+<p>Onze persoonlijke vakantieplanner</p>
+<p>22 t/m 29 december 2026</p>
 </header>
+
+<nav>
+<button class="active" onclick="showTab('kaart',this)">
+📍 KAART
+</button>
+<button onclick="showTab('programma',this)">
+🗓️ DAGPROGRAMMA
+</button>
+</nav>
+
 <main>
+
+<section id="kaart" class="panel active">
 <div class="card">
-<h2>Welkom op vakantie!</h2>
-<p>Hier vind je onze dagelijkse activiteiten,
-bezienswaardigheden en restaurants.</p>
+<h2>Onze vakantiebestemming</h2>
+<p>Klik op een marker voor informatie over de locatie.
+Via de navigatielink kun je de route openen.</p>
+<div id="map"></div>
+<p class="small">
+De kaart heeft een internetverbinding nodig.
+</p>
 </div>
+
 <div class="card">
-<h2>📍 Mijn vakantiebestemming</h2>
-<p>Fuengirola, Costa del Sol, Spanje</p>
-<a href="https://www.google.com/maps/search/?api=1&query=Fuengirola+Spain">
-Bekijk op Google Maps</a>
+<h3>📍 Locaties op de kaart</h3>
+<p>🏨 Occidental Fuengirola – ons hotel</p>
+<p>🏖️ Fuengirola – strand en boulevard</p>
+<p>🏘️ Mijas Pueblo – wit bergdorp</p>
+<p>🏛️ Málaga – historische binnenstad</p>
+<p>🌴 Marbella – oude centrum</p>
+<p>⚓ Puerto Banús – jachthaven</p>
+<p>☕ Los Boliches – gezellige wijk</p>
 </div>
+</section>
+
+<section id="programma" class="panel">
 <div class="card">
-<h2>🗓️ Dagprogramma</h2>
-<p>Hier komen straks onze dagelijkse uitstapjes.</p>
+<h2>🗓️ Ons dagprogramma</h2>
+<p>Open een dag voor de activiteiten en tijden.</p>
+<p class="small">
+Ontbijt en diner dagelijks in Hotel Occidental Fuengirola.
+</p>
 </div>
-<div class="card">
-<h2>🍽️ Restaurants</h2>
-<p>Hier komen straks onze lunch- en dineradressen.</p>
-</div>
+
+<div id="dagen"></div>
+</section>
+
 </main>
+
+<footer>
+Onze vakantie aan de Costa del Sol ❤️
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+function showTab(id,button) {
+ document.querySelectorAll('.panel').forEach(
+  p=>p.classList.remove('active')
+ );
+ document.querySelectorAll('nav button').forEach(
+  b=>b.classList.remove('active')
+ );
+ document.getElementById(id).classList.add('active');
+ button.classList.add('active');
+
+ if(id==='kaart' && window.vakantieMap) {
+  setTimeout(()=>vakantieMap.invalidateSize(),150);
+ }
+}
+
+const locaties = [
+ {
+ naam:"Hotel Occidental Fuengirola",
+ lat:36.5385, lon:-4.6230,
+ info:"Ons hotel. Hier ontbijten en dineren we dagelijks."
+ },
+ {
+ naam:"Fuengirola strand en boulevard",
+ lat:36.5380, lon:-4.6200,
+ info:"Genieten van het strand, de boulevard en terrasjes."
+ },
+ {
+ naam:"Mijas Pueblo",
+ lat:36.5950, lon:-4.6370,
+ info:"Een prachtig wit bergdorp met smalle straatjes en mooie uitzichten."
+ },
+ {
+ naam:"Málaga centrum",
+ lat:36.7213, lon:-4.4214,
+ info:"Historisch centrum, winkels, pleinen en bezienswaardigheden."
+ },
+ {
+ naam:"Marbella centrum",
+ lat:36.5100, lon:-4.8850,
+ info:"De oude binnenstad met gezellige straatjes en pleinen."
+ },
+ {
+ naam:"Puerto Banús",
+ lat:36.4880, lon:-4.9520,
+ info:"Bekende jachthaven met winkels, restaurants en terrassen."
+ },
+ {
+ naam:"Los Boliches",
+ lat:36.5520, lon:-4.6120,
+ info:"Gezellige wijk van Fuengirola met winkels en restaurants."
+ }
+];
+
+let vakantieMap;
+
+function maakKaart() {
+ if(!window.L) {
+  document.getElementById('map').innerHTML =
+   "De kaart kan niet worden geladen. Controleer je internetverbinding.";
+  return;
+ }
+
+ vakantieMap=L.map('map').setView([36.56,-4.69],11);
+
+ L.tileLayer(
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {
+   attribution:'© OpenStreetMap'
+  }
+ ).addTo(vakantieMap);
+
+ locaties.forEach(loc=>{
+  let marker=L.marker([loc.lat,loc.lon]).addTo(vakantieMap);
+
+  marker.bindPopup(
+   '<b>'+loc.naam+'</b><br>'+loc.info+
+   '<br><br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+
+   loc.lat+','+loc.lon+'">Navigeer met Google Maps</a>'
+  );
+ });
+}
+
+const dagen = [
+ {
+ datum:"Dinsdag 22 december",
+ titel:"Aankomst in Fuengirola",
+ activiteiten:[
+ "10:45 – Aankomst luchthaven Málaga",
+ "11:15–12:15 – Huurauto ophalen",
+ "Rond 12:45 – Aankomst hotel",
+ "14:00 – Lunch",
+ "15:30 – Fuengirola verkennen",
+ "19:30 – Diner in het hotel"
+ ]
+ },
+ {
+ datum:"Woensdag 23 december",
+ titel:"Mijas Pueblo",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "10:00 – Vertrek naar Mijas",
+ "10:30–13:30 – Mijas Pueblo ontdekken",
+ "13:30 – Lunch",
+ "Middag – Terug naar Fuengirola",
+ "Diner in het hotel"
+ ]
+ },
+ {
+ datum:"Donderdag 24 december",
+ titel:"Málaga en kerstavond",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "09:45 – Vertrek naar Málaga",
+ "10:30–13:30 – Historisch centrum bezoeken",
+ "13:30 – Lunch",
+ "Middag – Terug naar Fuengirola",
+ "Kerstavond en diner in het hotel"
+ ]
+ },
+ {
+ datum:"Vrijdag 25 december",
+ titel:"Rustige kerstdag in Fuengirola",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "11:00 – Wandeling over de boulevard",
+ "12:30 – Koffie op een terras",
+ "13:30 – Lunch",
+ "Middag – Vrije tijd en strand",
+ "Diner in het hotel"
+ ]
+ },
+ {
+ datum:"Zaterdag 26 december",
+ titel:"Middeleeuws festival",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "11:00–14:00 – Bezoek aan het geplande festival",
+ "14:00 – Lunch",
+ "Middag – Fuengirola verkennen",
+ "Diner in het hotel"
+ ]
+ },
+ {
+ datum:"Zondag 27 december",
+ titel:"Marbella en Puerto Banús",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "11:00–13:30 – Marbella ontdekken",
+ "13:30 – Lunch",
+ "15:30–17:00 – Puerto Banús bezoeken",
+ "Terug naar Fuengirola",
+ "Diner in het hotel"
+ ]
+ },
+ {
+ datum:"Maandag 28 december",
+ titel:"Los Boliches",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "10:30 – Wandeling door Los Boliches",
+ "12:30 – Koffie",
+ "13:00 – Lunch",
+ "Middag – Vrije tijd",
+ "Diner in het hotel"
+ ]
+ },
+ {
+ datum:"Dinsdag 29 december",
+ titel:"Terugreis",
+ activiteiten:[
+ "Ontbijt in het hotel",
+ "Uitchecken en koffers inpakken",
+ "Huurauto terugbrengen",
+ "Vertrek naar luchthaven Málaga"
+ ]
+ }
+];
+
+const container=document.getElementById('dagen');
+
+dagen.forEach((dag,index)=>{
+ let card=document.createElement('div');
+ card.className='day';
+
+ let titel=document.createElement('h3');
+ titel.textContent=dag.datum+' – '+dag.titel;
+ card.appendChild(titel);
+
+ let knop=document.createElement('button');
+ knop.textContent='Bekijk dagprogramma ▼';
+
+ let details=document.createElement('div');
+ details.className='details';
+
+ let lijst=document.createElement('ul');
+ dag.activiteiten.forEach(activiteit=>{
+  let item=document.createElement('li');
+  item.textContent=activiteit;
+  item.style.marginBottom='9px';
+  lijst.appendChild(item);
+ });
+ details.appendChild(lijst);
+
+ knop.onclick=()=>{
+  details.classList.toggle('open');
+  knop.textContent=details.classList.contains('open')
+   ?'Verberg dagprogramma ▲'
+   :'Bekijk dagprogramma ▼';
+ };
+
+ card.appendChild(knop);
+ card.appendChild(details);
+ container.appendChild(card);
+});
+
+window.addEventListener('load',()=>{
+ maakKaart();
+});
+</script>
+
 </body>
 </html>
