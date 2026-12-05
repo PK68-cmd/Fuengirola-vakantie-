@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -82,6 +83,39 @@ h3 { margin-bottom:7px; }
 .details.open { display:block; }
 .small { color:#657784; font-size:13px; }
 a { color:#087e9b; }
+.foto {
+  width:100%;
+  max-height:170px;
+  object-fit:cover;
+  border-radius:8px;
+  margin:6px 0 4px;
+  display:block;
+}
+.bron { font-size:11px; color:#657784; }
+.knoppen a {
+  display:inline-block;
+  background:#087e9b;
+  color:white !important;
+  text-decoration:none;
+  padding:8px 11px;
+  border-radius:7px;
+  margin:6px 6px 0 0;
+  font-size:14px;
+}
+.lunch {
+  background:#eef7fa;
+  border-left:4px solid #087e9b;
+  padding:9px 11px;
+  border-radius:7px;
+  margin:4px 0 12px;
+}
+.let {
+  background:#fff6e0;
+  border-left:4px solid #e0a100;
+  padding:8px 11px;
+  border-radius:7px;
+  font-size:14px;
+}
 footer {
   text-align:center;
   padding:20px;
@@ -104,7 +138,10 @@ footer {
 📍 KAART
 </button>
 <button onclick="showTab('programma',this)">
-🗓️ DAGPROGRAMMA
+🗓️ PROGRAMMA
+</button>
+<button onclick="showTab('lunchtab',this)">
+🍽️ LUNCH
 </button>
 </nav>
 
@@ -113,8 +150,8 @@ footer {
 <section id="kaart" class="panel active">
 <div class="card">
 <h2>Onze vakantiebestemming</h2>
-<p>Klik op een marker voor informatie over de locatie.
-Via de navigatielink kun je de route openen.</p>
+<p>Klik op een marker voor een foto, informatie en het
+lunchadres. Via de knoppen open je foto's en de route.</p>
 <div id="map"></div>
 <p class="small">
 De kaart heeft een internetverbinding nodig.
@@ -145,6 +182,18 @@ Ontbijt en diner dagelijks in Hotel Occidental Fuengirola.
 <div id="dagen"></div>
 </section>
 
+<section id="lunchtab" class="panel">
+<div class="card">
+<h2>🍽️ Onze lunchadressen</h2>
+<p>Per dag één lunchadres vlak bij waar we die dag zijn.
+Met de knop zie je foto's, openingstijden en de route.</p>
+<p class="let">⚠️ Rond kerst hebben veel restaurants aangepaste
+openingstijden. Check de dag vooraf even in Google Maps
+of reserveer.</p>
+</div>
+<div id="lunchlijst"></div>
+</section>
+
 </main>
 
 <footer>
@@ -173,39 +222,139 @@ const locaties = [
  {
  naam:"Hotel Occidental Fuengirola",
  lat:36.5385, lon:-4.6230,
- info:"Ons hotel. Hier ontbijten en dineren we dagelijks."
+ info:"Ons hotel. Hier ontbijten en dineren we dagelijks.",
+ zoek:"Hotel Occidental Fuengirola"
  },
  {
  naam:"Fuengirola strand en boulevard",
  lat:36.5380, lon:-4.6200,
- info:"Genieten van het strand, de boulevard en terrasjes."
+ info:"Genieten van het strand, de boulevard en terrasjes.",
+ wiki:"Fuengirola",
+ zoek:"Paseo Maritimo Rey de España Fuengirola"
  },
  {
  naam:"Mijas Pueblo",
  lat:36.5950, lon:-4.6370,
- info:"Een prachtig wit bergdorp met smalle straatjes en mooie uitzichten."
+ info:"Een prachtig wit bergdorp met smalle straatjes en mooie uitzichten.",
+ wiki:"Mijas",
+ zoek:"Mijas Pueblo"
  },
  {
  naam:"Málaga centrum",
  lat:36.7213, lon:-4.4214,
- info:"Historisch centrum, winkels, pleinen en bezienswaardigheden."
+ info:"Historisch centrum, winkels, pleinen en bezienswaardigheden.",
+ wiki:"Málaga_Cathedral",
+ zoek:"Centro Historico Malaga"
  },
  {
  naam:"Marbella centrum",
  lat:36.5100, lon:-4.8850,
- info:"De oude binnenstad met gezellige straatjes en pleinen."
+ info:"De oude binnenstad met gezellige straatjes en pleinen.",
+ wiki:"Marbella",
+ zoek:"Plaza de los Naranjos Marbella"
  },
  {
  naam:"Puerto Banús",
  lat:36.4880, lon:-4.9520,
- info:"Bekende jachthaven met winkels, restaurants en terrassen."
+ info:"Bekende jachthaven met winkels, restaurants en terrassen.",
+ wiki:"Puerto_Banús",
+ zoek:"Puerto Banus"
  },
  {
  naam:"Los Boliches",
  lat:36.5520, lon:-4.6120,
- info:"Gezellige wijk van Fuengirola met winkels en restaurants."
+ info:"Gezellige wijk van Fuengirola met winkels en restaurants.",
+ wiki:"Los_Boliches",
+ zoek:"Los Boliches Fuengirola"
  }
 ];
+
+// Lunchadressen: 'bij' = nummer van de locatie hierboven (0 = hotel)
+const restaurants = [
+ {
+ dag:"Di 22 dec", naam:"Gali-Gali", bij:1,
+ info:"Strandrestaurant (chiringuito) op de boulevard, tegenover ons hotel. Makkelijk op de aankomstdag.",
+ zoek:"Gali Gali Paseo Maritimo Rey de España Fuengirola"
+ },
+ {
+ dag:"Wo 23 dec", naam:"Pampa Tablas y Tapas", bij:2,
+ info:"Tapas en deelplankjes midden in Mijas Pueblo.",
+ alt:"La Alcazaba de Mijas (mooi uitzicht over de kust)",
+ zoek:"Pampa Tablas y Tapas Mijas"
+ },
+ {
+ dag:"Do 24 dec", naam:"El Pimpi", bij:3,
+ info:"Klassieke bodega in een oud herenhuis, vlak bij het Alcazaba. Op kerstavond druk: reserveren.",
+ zoek:"El Pimpi Malaga"
+ },
+ {
+ dag:"Vr 25 dec", naam:"Los Marinos José", bij:1,
+ info:"Visrestaurant met vis van de eigen boot, op de boulevard bij Playa de Carvajal (oostkant Fuengirola, ca. 10 min rijden). Eerste kerstdag: vooraf checken of ze open zijn.",
+ alt:"Lunch in het hotel als het dicht is",
+ zoek:"Los Marinos Jose Fuengirola"
+ },
+ {
+ dag:"Za 26 dec", naam:"Tipi Tapa", bij:1,
+ info:"Betaalbare Spaanse tapas, dicht bij het strand van Fuengirola.",
+ zoek:"Tipi Tapa Fuengirola"
+ },
+ {
+ dag:"Zo 27 dec", naam:"Lateral Naranjos", bij:4,
+ info:"Tapas met terras op het sinaasappelplein (Plaza de los Naranjos) in de oude binnenstad.",
+ zoek:"Lateral Plaza de los Naranjos Marbella"
+ },
+ {
+ dag:"Ma 28 dec", naam:"Los Enebros", bij:6,
+ info:"Sfeervol restaurant in Los Boliches, bekend om het menu van de dag.",
+ alt:"Mesón Salvador (Av. de los Boliches 97)",
+ zoek:"Los Enebros Fuengirola"
+ }
+];
+
+function mapsLink(zoek) {
+ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(zoek);
+}
+function routeLink(zoek) {
+ return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(zoek);
+}
+function knoppen(zoek) {
+ return '<div class="knoppen">'+
+  '<a target="_blank" href="'+mapsLink(zoek)+'">📷 Foto\'s</a>'+
+  '<a target="_blank" href="'+routeLink(zoek)+'">🧭 Route</a>'+
+  '</div>';
+}
+
+// Vrije foto van Wikipedia ophalen (wordt live geladen)
+const fotoCache = {};
+function haalFoto(titel) {
+ if(!titel) return Promise.resolve(null);
+ if(fotoCache[titel]!==undefined) return Promise.resolve(fotoCache[titel]);
+ return fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(titel))
+  .then(r=>r.ok?r.json():null)
+  .then(d=>{
+   let f=(d && d.thumbnail) ? {
+    src:d.thumbnail.source,
+    pagina:d.content_urls.desktop.page
+   } : null;
+   fotoCache[titel]=f;
+   return f;
+  })
+  .catch(()=>null);
+}
+function fotoHtml(f) {
+ if(!f) return '';
+ return '<img class="foto" src="'+f.src+'" alt="">'+
+  '<div class="bron">Foto: <a target="_blank" href="'+f.pagina+'">Wikipedia</a></div>';
+}
+
+function popupTekst(loc,f) {
+ let lunch=restaurants.filter(r=>locaties[r.bij]===loc);
+ let html='<b>'+loc.naam+'</b>'+fotoHtml(f)+'<br>'+loc.info+knoppen(loc.zoek);
+ lunch.forEach(r=>{
+  html+='<hr><b>🍽️ Lunch '+r.dag+': '+r.naam+'</b><br>'+r.info+knoppen(r.zoek);
+ });
+ return html;
+}
 
 let vakantieMap;
 
@@ -228,11 +377,14 @@ function maakKaart() {
  locaties.forEach(loc=>{
   let marker=L.marker([loc.lat,loc.lon]).addTo(vakantieMap);
 
-  marker.bindPopup(
-   '<b>'+loc.naam+'</b><br>'+loc.info+
-   '<br><br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+
-   loc.lat+','+loc.lon+'">Navigeer met Google Maps</a>'
-  );
+  marker.bindPopup(popupTekst(loc,null),{maxWidth:280});
+  marker.on('popupopen',()=>{
+   haalFoto(loc.wiki).then(f=>{
+    if(f) {
+     marker.setPopupContent(popupTekst(loc,f));
+    }
+   });
+  });
  });
 }
 
@@ -357,6 +509,16 @@ dagen.forEach((dag,index)=>{
  });
  details.appendChild(lijst);
 
+ let r=restaurants[index];
+ if(r) {
+  let blok=document.createElement('div');
+  blok.className='lunch';
+  blok.innerHTML='<b>🍽️ Lunch: '+r.naam+'</b><br>'+r.info+
+   (r.alt?'<br><span class="small">Alternatief: '+r.alt+'</span>':'')+
+   knoppen(r.zoek);
+  details.appendChild(blok);
+ }
+
  knop.onclick=()=>{
   details.classList.toggle('open');
   knop.textContent=details.classList.contains('open')
@@ -367,6 +529,19 @@ dagen.forEach((dag,index)=>{
  card.appendChild(knop);
  card.appendChild(details);
  container.appendChild(card);
+});
+
+const lunchlijst=document.getElementById('lunchlijst');
+restaurants.forEach(r=>{
+ let kaart=document.createElement('div');
+ kaart.className='day';
+ kaart.innerHTML='<h3>'+r.dag+' – '+r.naam+'</h3>'+
+
+  '<p>'+r.info+'</p>'+
+  (r.alt?'<p class="small">Alternatief: '+r.alt+'</p>':'')+
+  '<p class="small">📍 In de buurt van: '+locaties[r.bij].naam+'</p>'+
+  knoppen(r.zoek);
+ lunchlijst.appendChild(kaart);
 });
 
 window.addEventListener('load',()=>{
